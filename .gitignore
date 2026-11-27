@@ -1,0 +1,25 @@
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Local DB & sensitive files
+*.db
+*.sqlite3
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+
+# Personal Hinglish guide / docs (excluded from remote push)
+docs/
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/
