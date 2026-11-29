@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ApplyBol — Voice-First Job Application Copilot for Bharat</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --border: #1f2937;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #10b981;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.5; padding: 24px;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 24px;
+      padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    h1 { font-size: 24px; color: var(--accent); }
+    .sub { color: var(--muted); font-size: 14px; }
+    .pill {
+      font-size: 12px; padding: 6px 12px; border-radius: 999px;
+      background: #064e3b; color: #6ee7b7; font-weight: 600;
+    }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px;
+    }
+    h2 { font-size: 16px; color: #e2e8f0; }
+    label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+    input, textarea {
+      width: 100%; background: #0f172a; color: var(--text);
+      border: 1px solid #334155; border-radius: 8px; padding: 9px 11px;
+      font-size: 13px; font-family: inherit;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      border: none; border-radius: 8px; padding: 9px 14px;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); color: #0b1120; }
+    .btn-mic { background: var(--red); color: #fff; }
+    .btn-sec { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
+    .btn-green { background: var(--green); color: #052e16; }
+    pre {
+      background: #0f172a; border: 1px solid #1e293b; border-radius: 8px;
+      padding: 12px; font-size: 12px; color: #a5f3fc; max-height: 220px; overflow: auto;
+    }
+    .status { font-size: 12px; color: var(--accent); min-height: 18px; }
+    .badge {
+      display: inline-block; font-size: 10px; font-weight: 700;
+      padding: 2px 7px; border-radius: 999px; margin-left: 6px;
+    }
+    .b-ml { background: #065f46; color: #6ee7b7; }
+    .b-llm { background: #1d4ed8; color: #bfdbfe; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>ApplyBol — Voice-First Job Copilot for Bharat</h1>
+        <p class="sub">Speak in Hinglish or English to build your profile and autofill off-campus job forms.</p>
+      </div>
+      <span id="modePill" class="pill">Checking API...</span>
+    </header>
+
+    <div class="grid">
+      <!-- Left: Step 1 Voice Onboarding -->
+      <section class="card">
+        <h2>Step 1: Voice Onboarding (Hinglish / English)</h2>
+        <div>
+          <label for="userId">User ID</label>
+          <input id="userId" value="siddharth_01" />
+        </div>
+        <div>
+          <label for="transcript">Spoken Intro (or edit sample)</label>
+          <textarea id="transcript" rows="4">Hi, mera naam Siddharth Kumar hai. Email iamsid0654@gmail.com hai. Main MANIT Bhopal se MCA kar raha hoon, 2027 mein graduate hounga aur mera CGPA 7.88 hai. Mujhe Python, FastAPI, Docker, GitHub Actions, PyTorch aur LLMs aate hain. Maine PipelineIQ banaya jo CI/CD failures triage karta hai aur MTTT 20 minutes se 30 seconds pe laya. Main AI/ML aur DevOps Engineer roles ke liye Bengaluru aur Pune relocate karne ke liye open hoon.</textarea>
+        </div>
+        <div class="row">
+          <button id="micOnboardBtn" class="btn-mic">Speak Profile (Mic)</button>
+          <button id="buildProfileBtn" class="btn-primary">Build Profile</button>
+        </div>
+        <div id="onboardStatus" class="status"></div>
+        <pre id="profileJson">Click "Build Profile" to extract structured JSON...</pre>
+      </section>
+
+      <!-- Right: Step 2 & 3 Live Form Copilot -->
+      <section class="card">
+        <h2>Step 2 & 3: Live Off-Campus Form Copilot</h2>
+        <div>
+          <label for="voiceIntent">Voice Intent Command</label>
+          <input id="voiceIntent" value="Fill my basic details and tailor my PipelineIQ project for this Backend & AI role" />
+        </div>
+        <div class="row">
+          <button id="micFormBtn" class="btn-mic">Speak Command (Mic)</button>
+          <button id="mapFormBtn" class="btn-green">Map & Autofill Form</button>
+        </div>
+        <div id="mapStatus" class="status"></div>
+
+        <div>
+          <label>Full Name <span id="b_f1"></span></label>
+          <input id="f1" data-label="Full Name" placeholder="Applicant full name" />
+        </div>
+        <div>
+          <label>Email Address <span id="b_f2"></span></label>
+          <input id="f2" data-label="Email Address" placeholder="you@example.com" />
+        </div>
+        <div>
+          <label>College / University Name <span id="b_f3"></span></label>
+          <input id="f3" data-label="College / University Name" placeholder="University name" />
+        </div>
+        <div>
+          <label>Current CGPA <span id="b_f4"></span></label>
+          <input id="f4" data-label="Current CGPA" placeholder="CGPA" />
+        </div>
+        <div>
+          <label>Technical Skills <span id="b_f5"></span></label>
+          <input id="f5" data-label="Technical Skills" placeholder="Skills" />
+        </div>
+        <div>
+          <label>Describe your capstone or key engineering project <span id="b_f6"></span></label>
+          <textarea id="f6" data-label="Describe your capstone or key engineering project" rows="3"></textarea>
+        </div>
+        <div>
+          <label>Why should we hire you? <span id="b_f7"></span></label>
+          <textarea id="f7" data-label="Why should we hire you?" rows="3"></textarea>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const pill = document.getElementById("modePill");
+    const onboardStatus = document.getElementById("onboardStatus");
+    const mapStatus = document.getElementById("mapStatus");
+    const profileJson = document.getElementById("profileJson");
+
+    async function checkHealth() {
+      try {
+        const res = await fetch("/health");
+        const data = await res.json();
+        pill.textContent = data.asr_provider === "mock"
+          ? "Demo Mode (No API Key Needed)"
+          : `Live AI (${data.asr_provider})`;
+      } catch {
+        pill.textContent = "API Offline";
+      }
+    }
+
+    document.getElementById("buildProfileBtn").addEventListener("click", async () => {
+      onboardStatus.textContent = "Extracting structured profile...";
+      const res = await fetch("/api/v1/onboard/text", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_id: document.getElementById("userId").value.trim() || "siddharth_01",
+          language_hint: "hinglish",
+          transcript: document.getElementById("transcript").value.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        onboardStatus.textContent = data.detail || "Error";
+        return;
+      }
+      profileJson.textContent = JSON.stringify(data.profile, null, 2);
+      onboardStatus.textContent = `Profile saved (${data.extraction_latency_ms}ms, provider: ${data.extractor_provider}).`;
+    });
+
+    function collectFields() {
+      return ["f1", "f2", "f3", "f4", "f5", "f6", "f7"].map((id) => {
+        const el = document.getElementById(id);
+        return {
+          field_id: id,
+          label: el.dataset.label,
+          input_type: el.tagName.toLowerCase() === "textarea" ? "textarea" : "text",
+        };
+      });
+    }
+
+    function applyMappedResults(data) {
+      data.results.forEach((r) => {
+        const el = document.getElementById(r.field_id);
+        const badge = document.getElementById("b_" + r.field_id);
+        if (el && r.mapped_value) el.value = r.mapped_value;
+        if (badge) {
+          badge.className = "badge " + (r.source === "profile_ml" ? "b-ml" : "b-llm");
+          badge.textContent = r.source === "profile_ml"
+            ? `ML ${Math.round(r.confidence * 100)}%`
+            : "AI Tailored";
+        }
+      });
+      mapStatus.textContent = `Mapped ${data.mapped_count}/${data.total_fields} fields (${data.ml_mapped_count} ML, ${data.llm_mapped_count} AI) in ${data.mapping_latency_ms}ms.`;
+    }
+
+    document.getElementById("mapFormBtn").addEventListener("click", async () => {
+      mapStatus.textContent = "Mapping form fields...";
+      const res = await fetch("/api/v1/form/map", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_id: document.getElementById("userId").value.trim() || "siddharth_01",
+          job_title: "Backend & AI Engineer",
+          company_name: "BharatTech",
+          voice_intent: document.getElementById("voiceIntent").value.trim(),
+          fields: collectFields(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        mapStatus.textContent = data.detail || "Build your profile first in Step 1!";
+        return;
+      }
+      applyMappedResults(data);
+    });
+
+    function setupMic(btnId, onAudioBlob) {
+      const btn = document.getElementById(btnId);
+      let recorder = null;
+      let chunks = [];
+      btn.addEventListener("click", async () => {
+        if (recorder && recorder.state === "recording") {
+          recorder.stop();
+          btn.textContent = btnId === "micOnboardBtn" ? "Speak Profile (Mic)" : "Speak Command (Mic)";
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          chunks = [];
+          recorder = new MediaRecorder(stream);
+          recorder.ondataavailable = (e) => e.data.size > 0 && chunks.push(e.data);
+          recorder.onstop = () => {
+            stream.getTracks().forEach((t) => t.stop());
+            onAudioBlob(new Blob(chunks, { type: "audio/webm" }));
+          };
+          recorder.start();
+          btn.textContent = "Stop Recording";
+        } catch (err) {
+          onboardStatus.textContent = "Mic unavailable: " + err.message;
+        }
+      });
+    }
+
+    setupMic("micOnboardBtn", async (blob) => {
+      const fd = new FormData();
+      fd.append("user_id", document.getElementById("userId").value.trim() || "siddharth_01");
+      fd.append("audio", blob, "onboard.webm");
+      const res = await fetch("/api/v1/onboard/voice", { method: "POST", body: fd });
+      const data = await res.json();
+      if (res.ok) {
+        document.getElementById("transcript").value = data.transcript;
+        profileJson.textContent = JSON.stringify(data.profile, null, 2);
+        onboardStatus.textContent = `Voice onboarded via ${data.asr_provider} (${data.asr_latency_ms}ms).`;
+      }
+    });
+
+    setupMic("micFormBtn", async (blob) => {
+      const fd = new FormData();
+      fd.append("user_id", document.getElementById("userId").value.trim() || "siddharth_01");
+      fd.append("job_title", "Backend & AI Engineer");
+      fd.append("fields_json", JSON.stringify(collectFields()));
+      fd.append("audio", blob, "intent.webm");
+      const res = await fetch("/api/v1/form/map-voice", { method: "POST", body: fd });
+      const data = await res.json();
+      if (res.ok) applyMappedResults(data);
+      else mapStatus.textContent = data.detail || "Build your profile first!";
+    });
+
+    checkHealth();
+  </script>
+</body>
+</html>

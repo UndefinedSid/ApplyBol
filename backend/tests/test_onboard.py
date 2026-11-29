@@ -16,6 +16,12 @@ def reset_db():
 client = TestClient(app)
 
 
+def test_root_serves_web_app():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "ApplyBol" in response.text
+
+
 def test_health_check():
     response = client.get("/health")
     assert response.status_code == 200

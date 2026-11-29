@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Backend & AI Engineer — Off-Campus Application</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      max-width: 680px;
+      margin: 40px auto;
+      padding: 24px;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 28px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+    }
+    h1 { font-size: 22px; margin-bottom: 6px; }
+    .company { color: #475569; margin-bottom: 24px; font-size: 14px; }
+    .field { margin-bottom: 16px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    input, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1;
+      border-radius: 8px; font-size: 14px; box-sizing: border-box;
+    }
+    button[type="submit"] {
+      background: #2563eb; color: #fff; border: none; border-radius: 8px;
+      padding: 12px 20px; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Backend & AI Engineer (Fresher / 2027 Batch)</h1>
+    <p class="company">BharatTech Careers • Off-Campus Portal</p>
+
+    <form onsubmit="event.preventDefault(); alert('Application submitted! (Demo)');">
+      <div class="field">
+        <label for="full_name">Full Name</label>
+        <input id="full_name" name="full_name" type="text" placeholder="Enter your full name" />
+      </div>
+
+      <div class="field">
+        <label for="email">Email Address</label>
+        <input id="email" name="email" type="email" placeholder="you@example.com" />
+      </div>
+
+      <div class="field">
+        <label for="college">College / University Name</label>
+        <input id="college" name="college" type="text" placeholder="e.g. MANIT Bhopal" />
+      </div>
+
+      <div class="field">
+        <label for="cgpa">Current CGPA</label>
+        <input id="cgpa" name="cgpa" type="text" placeholder="e.g. 7.88" />
+      </div>
+
+      <div class="field">
+        <label for="skills">Technical Skills</label>
+        <input id="skills" name="skills" type="text" placeholder="Python, FastAPI, Docker..." />
+      </div>
+
+      <div class="field">
+        <label for="project_desc">Describe your capstone or key engineering project</label>
+        <textarea id="project_desc" name="project_desc" rows="4" maxlength="300" placeholder="Max 300 characters"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="why_hire">Why should we hire you?</label>
+        <textarea id="why_hire" name="why_hire" rows="4" placeholder="Tell us why you fit this role"></textarea>
+      </div>
+
+      <button type="submit">Submit Application</button>
+    </form>
+  </div>
+</body>
+</html>

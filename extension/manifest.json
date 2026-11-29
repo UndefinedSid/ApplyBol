@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "ApplyBol — Voice-First Job Copilot",
+  "version": "0.1.0",
+  "description": "Voice-first off-campus job application copilot for Bharat. Speak in Hinglish or English to onboard and autofill any job form.",
+  "permissions": ["activeTab", "storage"],
+  "host_permissions": [
+    "http://127.0.0.1:8000/*",
+    "http://localhost:8000/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "ApplyBol Settings & Voice Onboarding"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

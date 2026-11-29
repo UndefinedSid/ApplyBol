@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ApplyBol Copilot</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <h1>ApplyBol</h1>
+        <p class="subtitle">Voice-First Job Copilot</p>
+      </div>
+      <span id="healthBadge" class="badge badge-warn">Checking...</span>
+    </header>
+
+    <section class="card">
+      <label for="userIdInput">User ID</label>
+      <input id="userIdInput" type="text" placeholder="siddharth_01" />
+
+      <label for="apiBaseInput">Backend API URL</label>
+      <input id="apiBaseInput" type="text" placeholder="http://127.0.0.1:8000" />
+
+      <button id="saveSettingsBtn" class="btn btn-secondary">Save Settings</button>
+    </section>
+
+    <section class="card">
+      <h2>Step 1: Voice Onboarding</h2>
+      <p class="hint">Speak in Hinglish or English (2 mins) or paste a quick intro below.</p>
+
+      <div class="row">
+        <button id="recordBtn" class="btn btn-primary">Start Mic</button>
+        <button id="loadProfileBtn" class="btn btn-secondary">Load Profile</button>
+      </div>
+
+      <textarea
+        id="transcriptInput"
+        rows="4"
+        placeholder="e.g. Mera naam Siddharth Kumar hai, MANIT Bhopal se MCA, CGPA 7.88. Mujhe Python, FastAPI, Docker, PyTorch aate hain..."
+      ></textarea>
+      <button id="onboardTextBtn" class="btn btn-accent">Build Profile from Text</button>
+    </section>
+
+    <section id="profileCard" class="card hidden">
+      <h2>Saved Profile</h2>
+      <pre id="profilePreview"></pre>
+    </section>
+
+    <p id="statusMsg" class="status"></p>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

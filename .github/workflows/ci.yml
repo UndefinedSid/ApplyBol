@@ -1,0 +1,58 @@
+name: ApplyBol CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-test:
+    name: Backend Tests & ML Benchmark
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+
+      - name: Set up Python & install dependencies
+        run: uv sync --frozen
+
+      - name: Run pytest suite
+        run: uv run pytest -v
+
+      - name: Run ML field-mapper benchmark
+        run: uv run python -m app.eval.benchmark
+
+  extension-check:
+    name: Chrome Extension Syntax Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate manifest.json
+        run: python3 -m json.tool extension/manifest.json > /dev/null
+
+      - name: Check JS syntax
+        run: |
+          node --check extension/popup.js
+          node --check extension/content.js
+
+  docker-build:
+    name: Docker Image Build
+    runs-on: ubuntu-latest
+    needs: [backend-test, extension-check]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build backend Docker image
+        run: docker build -t applybol-backend:ci ./backend
