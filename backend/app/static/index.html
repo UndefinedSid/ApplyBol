@@ -93,6 +93,11 @@
           <button id="micOnboardBtn" class="btn-mic">Speak Profile (Mic)</button>
           <button id="buildProfileBtn" class="btn-primary">Build Profile</button>
         </div>
+        <div class="row">
+          <input id="customKey" placeholder="Extra detail label (e.g. Expected CTC)" style="flex:1" />
+          <input id="customVal" placeholder="Value (e.g. 10 LPA)" style="flex:1" />
+          <button id="addFactBtn" class="btn-sec">Add Detail</button>
+        </div>
         <div id="onboardStatus" class="status"></div>
         <pre id="profileJson">Click "Build Profile" to extract structured JSON...</pre>
       </section>
@@ -107,6 +112,7 @@
         <div class="row">
           <button id="micFormBtn" class="btn-mic">Speak Command (Mic)</button>
           <button id="mapFormBtn" class="btn-green">Map & Autofill Form</button>
+          <button id="learnFormBtn" class="btn-sec">Learn New Answers</button>
         </div>
         <div id="mapStatus" class="status"></div>
 
@@ -129,6 +135,10 @@
         <div>
           <label>Technical Skills <span id="b_f5"></span></label>
           <input id="f5" data-label="Technical Skills" placeholder="Skills" />
+        </div>
+        <div>
+          <label>Expected CTC (LPA) <span id="b_f8"></span></label>
+          <input id="f8" data-label="Expected CTC (LPA)" placeholder="Type once & click 'Learn New Answers' to remember" />
         </div>
         <div>
           <label>Describe your capstone or key engineering project <span id="b_f6"></span></label>
@@ -181,7 +191,7 @@
     });
 
     function collectFields() {
-      return ["f1", "f2", "f3", "f4", "f5", "f6", "f7"].map((id) => {
+      return ["f1", "f2", "f3", "f4", "f5", "f8", "f6", "f7"].map((id) => {
         const el = document.getElementById(id);
         return {
           field_id: id,
@@ -190,6 +200,61 @@
         };
       });
     }
+
+    document.getElementById("addFactBtn").addEventListener("click", async () => {
+      const label = document.getElementById("customKey").value.trim();
+      const value = document.getElementById("customVal").value.trim();
+      if (!label || !value) {
+        onboardStatus.textContent = "Enter both a label and a value.";
+        return;
+      }
+      const userId = document.getElementById("userId").value.trim() || "siddharth_01";
+      const res = await fetch("/api/v1/form/learn", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: userId, learned_fields: [{ label, value }] }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        onboardStatus.textContent = data.detail || "Build profile first!";
+        return;
+      }
+      onboardStatus.textContent = `Saved "${label}" to profile memory!`;
+      document.getElementById("customKey").value = "";
+      document.getElementById("customVal").value = "";
+      const profRes = await fetch(`/api/v1/profile/${encodeURIComponent(userId)}`);
+      if (profRes.ok) {
+        const profData = await profRes.json();
+        profileJson.textContent = JSON.stringify(profData.profile, null, 2);
+      }
+    });
+
+    document.getElementById("learnFormBtn").addEventListener("click", async () => {
+      const userId = document.getElementById("userId").value.trim() || "siddharth_01";
+      const learned = ["f1", "f2", "f3", "f4", "f5", "f8"]
+        .map((id) => {
+          const el = document.getElementById(id);
+          return { label: el.dataset.label, value: el.value.trim() };
+        })
+        .filter((item) => item.value.length > 0);
+      if (learned.length === 0) return;
+      const res = await fetch("/api/v1/form/learn", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: userId, learned_fields: learned }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        mapStatus.textContent = data.detail || "Could not learn fields.";
+        return;
+      }
+      mapStatus.textContent = `Learned ${data.learned_count} field(s) for future forms!`;
+      const profRes = await fetch(`/api/v1/profile/${encodeURIComponent(userId)}`);
+      if (profRes.ok) {
+        const profData = await profRes.json();
+        profileJson.textContent = JSON.stringify(profData.profile, null, 2);
+      }
+    });
 
     function applyMappedResults(data) {
       data.results.forEach((r) => {

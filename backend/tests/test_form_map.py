@@ -103,3 +103,54 @@ def test_map_form_missing_profile_returns_404():
         },
     )
     assert resp.status_code == 404
+
+
+def test_learn_from_form_and_autofill_future_forms():
+    _seed_profile("siddharth_learn")
+    learn_resp = client.post(
+        "/api/v1/form/learn",
+        json={
+            "user_id": "siddharth_learn",
+            "learned_fields": [
+                {"label": "Expected CTC (LPA)", "value": "10 LPA"},
+                {"label": "T-Shirt Size", "value": "L"},
+            ],
+        },
+    )
+    assert learn_resp.status_code == 200
+    assert learn_resp.json()["learned_count"] == 2
+
+    map_resp = client.post(
+        "/api/v1/form/map",
+        json={
+            "user_id": "siddharth_learn",
+            "fields": [
+                {"field_id": "c1", "label": "Expected CTC", "input_type": "text"},
+                {"field_id": "c2", "label": "T-Shirt Size", "input_type": "text"},
+            ],
+        },
+    )
+    assert map_resp.status_code == 200
+    by_id = {item["field_id"]: item for item in map_resp.json()["results"]}
+    assert by_id["c1"]["source"] == "profile_ml"
+    assert by_id["c1"]["mapped_value"] == "10 LPA"
+    assert by_id["c2"]["source"] == "profile_ml"
+    assert by_id["c2"]["mapped_value"] == "L"
+
+
+def test_onboard_extracts_custom_facts():
+    resp = client.post(
+        "/api/v1/onboard/text",
+        json={
+            "user_id": "siddharth_extra",
+            "transcript": (
+                "My name is Siddharth Kumar. I know Python and Docker. "
+                "My 12th percentage is 89%, expected CTC is 12 LPA, and I solved 800+ LeetCode problems."
+            ),
+        },
+    )
+    assert resp.status_code == 200
+    facts = resp.json()["profile"]["custom_facts"]
+    assert facts["12th_percentage"] == "89%"
+    assert facts["expected_ctc"] == "12 LPA"
+    assert "800+" in facts["coding_achievements"]

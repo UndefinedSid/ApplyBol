@@ -45,6 +45,10 @@ class UserProfilePayload(BaseModel):
     education: list[EducationItem] = Field(default_factory=list)
     projects: list[ProjectItem] = Field(default_factory=list)
     preferences: Preferences = Field(default_factory=Preferences)
+    custom_facts: dict[str, str] = Field(
+        default_factory=dict,
+        description="Flexible key-value memory for extra onboarding details and facts learned from forms",
+    )
 
 
 class UserProfileResponse(BaseModel):

@@ -140,7 +140,7 @@ class FieldMapperService:
         return any(hint in text for hint in OPEN_ENDED_HINTS)
 
     def _match_with_ml(self, field: FormFieldInput, profile: UserProfilePayload) -> MappedFieldResult:
-        """Stage 1: Match a standard field using TF-IDF char n-gram cosine similarity."""
+        """Stage 1: Match a standard field using TF-IDF char n-gram cosine similarity (canonical + learned)."""
         query = self._field_text(field)
         if not query:
             return MappedFieldResult(
@@ -152,11 +152,25 @@ class FieldMapperService:
                 reasoning="Empty field metadata.",
             )
 
-        query_vec = self._vectorizer.transform([query])
-        sims = cosine_similarity(query_vec, self._key_matrix).flatten()
+        # Merge canonical keys with any user-specific learned custom_facts keys
+        custom_keys = [k for k, v in profile.custom_facts.items() if str(v).strip()]
+        if custom_keys:
+            all_keys = self._keys + [f"custom:{k}" for k in custom_keys]
+            all_corpus = [CANONICAL_FIELD_SYNONYMS[k] for k in self._keys] + [
+                k.replace("_", " ") for k in custom_keys
+            ]
+            vec = TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 4), lowercase=True)
+            matrix = vec.fit_transform(all_corpus)
+            query_vec = vec.transform([query])
+        else:
+            all_keys = self._keys
+            matrix = self._key_matrix
+            query_vec = self._vectorizer.transform([query])
+
+        sims = cosine_similarity(query_vec, matrix).flatten()
         best_idx = int(np.argmax(sims))
         best_score = float(sims[best_idx])
-        best_key = self._keys[best_idx]
+        best_key = all_keys[best_idx]
 
         if best_score < 0.22:
             return MappedFieldResult(
@@ -167,6 +181,19 @@ class FieldMapperService:
                 confidence=round(best_score, 3),
                 needs_review=True,
                 reasoning="Low similarity score; needs manual input.",
+            )
+
+        if best_key.startswith("custom:"):
+            raw_custom_key = best_key.removeprefix("custom:")
+            value = str(profile.custom_facts.get(raw_custom_key, "")).strip()
+            return MappedFieldResult(
+                field_id=field.field_id,
+                mapped_value=value,
+                source="profile_ml",
+                matched_key=best_key,
+                confidence=round(min(best_score * 1.35, 0.99), 3),
+                needs_review=best_score < 0.40,
+                reasoning=f"Matched learned custom fact '{raw_custom_key}'",
             )
 
         value = self._extract_profile_value(profile, best_key)
@@ -225,9 +252,12 @@ class FieldMapperService:
         """Stage 2: Generate grounded, role-tailored answers for open-ended questions."""
         provider = self.settings.llm_provider.lower()
         if provider in {"groq", "openai"} and self.settings.llm_api_key:
-            return await self._generate_with_llm(
-                profile, open_fields, job_title, company_name, job_description, voice_intent
-            )
+            try:
+                return await self._generate_with_llm(
+                    profile, open_fields, job_title, company_name, job_description, voice_intent
+                )
+            except httpx.HTTPError:
+                pass
         return [
             self._generate_grounded_fallback(profile, field, job_title, company_name, voice_intent)
             for field in open_fields

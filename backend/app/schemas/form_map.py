@@ -52,3 +52,25 @@ class FormMapResponse(BaseModel):
     llm_mapped_count: int
     mapping_latency_ms: float
     results: list[MappedFieldResult]
+
+
+class LearnedFieldItem(BaseModel):
+    """A new or user-corrected form label -> value pair to remember for future applications."""
+
+    label: str = Field(..., min_length=1, max_length=200)
+    value: str = Field(..., min_length=1, max_length=2000)
+
+
+class FormLearnRequest(BaseModel):
+    """Request payload to persist newly learned form facts into the user's profile."""
+
+    user_id: str = Field(..., min_length=1, max_length=64)
+    learned_fields: list[LearnedFieldItem] = Field(..., min_length=1)
+
+
+class FormLearnResponse(BaseModel):
+    """Response summarizing newly learned facts saved to the user's profile."""
+
+    user_id: str
+    learned_count: int
+    custom_facts: dict[str, str]

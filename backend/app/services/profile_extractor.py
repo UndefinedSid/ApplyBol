@@ -54,8 +54,12 @@ class ProfileExtractorService:
         provider = self.settings.llm_provider.lower()
 
         if provider in {"groq", "openai"} and self.settings.llm_api_key:
-            profile = await self._extract_with_llm(transcript, language_hint)
-            used_provider = provider
+            try:
+                profile = await self._extract_with_llm(transcript, language_hint)
+                used_provider = provider
+            except httpx.HTTPError:
+                profile = self._extract_deterministic(transcript, language_hint)
+                used_provider = f"{provider}_fallback_mock"
         else:
             profile = self._extract_deterministic(transcript, language_hint)
             used_provider = "mock"
@@ -72,7 +76,10 @@ class ProfileExtractorService:
             "Rules:\n"
             "1. Only extract facts explicitly mentioned in the transcript. Never invent metrics or skills.\n"
             "2. Convert Hinglish/colloquial phrasing into crisp, recruiter-ready English.\n"
-            "3. Return ONLY valid JSON with no markdown fences."
+            "3. Put any extra facts that don't fit fixed fields (e.g., expected CTC, 10th/12th percentage, "
+            "internships, LeetCode/HackerRank achievements, current address, notice period) into `custom_facts` "
+            "with descriptive snake_case or readable keys.\n"
+            "4. Return ONLY valid JSON with no markdown fences."
         )
         headers = {
             "Authorization": f"Bearer {self.settings.llm_api_key}",
@@ -166,9 +173,39 @@ class ProfileExtractorService:
         locations = [city for city in KNOWN_CITIES if city.lower() in lower]
         open_to_relocate = "not open" not in lower and "no relocate" not in lower
 
+        custom_facts: dict[str, str] = {}
+        ctc_match = re.search(
+            r"(?:expected ctc|ctc|salary)(?:\s+(?:is|hai|:))*\s*(\d+(?:\.\d+)?\s*(?:lpa|lakhs?|k)?)",
+            lower,
+        )
+        if ctc_match:
+            custom_facts["expected_ctc"] = ctc_match.group(1).upper().strip()
+
+        tenth_match = re.search(
+            r"(?:10th|tenth)(?:\s+(?:percentage|marks|score|is|hai|:))*\s*(\d+(?:\.\d+)?%?)",
+            lower,
+        )
+        if tenth_match:
+            custom_facts["10th_percentage"] = tenth_match.group(1)
+
+        twelfth_match = re.search(
+            r"(?:12th|twelfth)(?:\s+(?:percentage|marks|score|is|hai|:))*\s*(\d+(?:\.\d+)?%?)",
+            lower,
+        )
+        if twelfth_match:
+            custom_facts["12th_percentage"] = twelfth_match.group(1)
+
+        leetcode_match = re.search(r"(\d+\+?\s*(?:dsa|leetcode)\s*problems?)", lower)
+        if leetcode_match:
+            custom_facts["coding_achievements"] = leetcode_match.group(1).strip()
+
+        phone_match = re.search(r"(\+?\d[\d\s-]{8,14}\d)", transcript)
+        phone = phone_match.group(1).strip() if phone_match else None
+
         return UserProfilePayload(
             full_name=full_name,
             email=email,
+            phone=phone,
             preferred_language=language_hint or "hinglish",
             skills=skills,
             education=education,
@@ -178,4 +215,5 @@ class ProfileExtractorService:
                 preferred_locations=locations,
                 open_to_relocate=open_to_relocate,
             ),
+            custom_facts=custom_facts,
         )

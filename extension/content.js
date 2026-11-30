@@ -115,6 +115,7 @@
   const statusEl = shadow.getElementById("status");
 
   let scannedElements = new Map();
+  let scannedFieldsMeta = [];
   let latestMapped = [];
   let mediaRecorder = null;
   let audioChunks = [];
@@ -202,7 +203,8 @@
 
   function renderResults(data, fieldsMeta) {
     resultsEl.innerHTML = "";
-    latestMapped = data.results || [];
+    scannedFieldsMeta = fieldsMeta;
+    latestMapped = (data.results || []).map((r) => ({ ...r, _edited: false }));
     const labelById = Object.fromEntries(fieldsMeta.map((f) => [f.field_id, f.label || f.placeholder || f.field_id]));
 
     latestMapped.forEach((item, index) => {
@@ -225,6 +227,7 @@
       const textarea = card.querySelector("textarea");
       textarea.addEventListener("input", (e) => {
         latestMapped[index].mapped_value = e.target.value;
+        latestMapped[index]._edited = true;
       });
 
       resultsEl.appendChild(card);
@@ -271,8 +274,13 @@
 
   mapBtn.addEventListener("click", runTextMap);
 
-  fillBtn.addEventListener("click", () => {
+  fillBtn.addEventListener("click", async () => {
     let filled = 0;
+    const learnedFields = [];
+    const labelById = Object.fromEntries(
+      scannedFieldsMeta.map((f) => [f.field_id, f.label || f.placeholder || f.name || f.field_id])
+    );
+
     latestMapped.forEach((item) => {
       if (!item.mapped_value) return;
       const el = scannedElements.get(item.field_id);
@@ -280,7 +288,25 @@
         setNativeValue(el, item.mapped_value);
         filled++;
       }
+      if (item._edited || item.source === "unmapped") {
+        learnedFields.push({ label: labelById[item.field_id], value: item.mapped_value });
+      }
     });
+
+    if (learnedFields.length > 0) {
+      try {
+        const { userId, apiBase } = await getConfig();
+        await fetch(`${apiBase}/api/v1/form/learn`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user_id: userId, learned_fields: learnedFields }),
+        });
+        statusEl.textContent = `Filled ${filled} fields & learned ${learnedFields.length} new answer(s)!`;
+        return;
+      } catch {
+        // ignore learn network error and still confirm fill
+      }
+    }
     statusEl.textContent = `Filled ${filled} fields. Review and submit!`;
   });
 

@@ -1,11 +1,18 @@
 import json
+import re
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.db.database import get_db
 from app.models.profile import FormMappingLogDB, UserProfileDB
-from app.schemas.form_map import FormFieldInput, FormMapRequest, FormMapResponse
+from app.schemas.form_map import (
+    FormFieldInput,
+    FormLearnRequest,
+    FormLearnResponse,
+    FormMapRequest,
+    FormMapResponse,
+)
 from app.schemas.profile import UserProfilePayload
 from app.services.asr_service import ASRService
 from app.services.field_mapper import FieldMapperService
@@ -153,4 +160,43 @@ async def map_form_with_voice(
         llm_mapped_count=batch.llm_mapped_count,
         mapping_latency_ms=batch.latency_ms,
         results=batch.results,
+    )
+
+
+def _normalize_fact_key(label: str) -> str:
+    """Convert a form label like 'Expected CTC (LPA)' into a clean key 'expected_ctc_lpa'."""
+    cleaned = re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")
+    return cleaned[:80] or "custom_field"
+
+
+@router.post("/learn", response_model=FormLearnResponse, status_code=status.HTTP_200_OK)
+def learn_from_form(
+    payload: FormLearnRequest,
+    db: Session = Depends(get_db),
+) -> FormLearnResponse:
+    """Persist new or user-edited form answers so future forms auto-fill them."""
+    record = db.query(UserProfileDB).filter(UserProfileDB.user_id == payload.user_id).first()
+    if not record:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Profile '{payload.user_id}' not found. Complete onboarding first.",
+        )
+
+    profile = UserProfilePayload.model_validate(record.profile_json)
+    learned_count = 0
+    for item in payload.learned_fields:
+        key = _normalize_fact_key(item.label)
+        val = item.value.strip()
+        if not val:
+            continue
+        profile.custom_facts[key] = val
+        learned_count += 1
+
+    record.profile_json = profile.model_dump()
+    db.commit()
+
+    return FormLearnResponse(
+        user_id=payload.user_id,
+        learned_count=learned_count,
+        custom_facts=profile.custom_facts,
     )
